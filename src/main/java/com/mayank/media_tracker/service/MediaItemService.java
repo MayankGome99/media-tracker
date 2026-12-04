@@ -3,6 +3,7 @@ package com.mayank.media_tracker.service;
 import com.mayank.media_tracker.dto.MediaItemRequest;
 import com.mayank.media_tracker.dto.MediaItemResponse;
 import com.mayank.media_tracker.entity.MediaItem;
+import com.mayank.media_tracker.exception.ResourceNotFoundException;
 import com.mayank.media_tracker.repository.MediaItemRepository;
 import org.springframework.stereotype.Service;
 
@@ -45,13 +46,13 @@ public class MediaItemService {
 
     public MediaItemResponse getById(long id) {
         MediaItem item = repository.findById(id)
-        .orElseThrow(()-> new RuntimeException("Media item not found with id: " + id));
+        .orElseThrow(()-> new ResourceNotFoundException("Media item not found with id: " + id));
         return toResponse(item);
     }
 
     public MediaItemResponse update(Long id , MediaItemRequest request) {
         MediaItem existing = repository.findById(id)
-                .orElseThrow(()-> new RuntimeException("Media item not found with id: " + id));
+                .orElseThrow(()-> new ResourceNotFoundException("Media item not found with id: " + id));
 
         existing.setTitle(request.title());
         existing.setType(request.type());
@@ -67,7 +68,7 @@ public class MediaItemService {
 
     public void delete(long id) {
         if (repository.existsById(id)) {
-            throw new RuntimeException("Media item with id: " + id + " not found");
+            throw new ResourceNotFoundException("Media item with id: " + id + " not found");
         }
         repository.deleteById(id);
     }
