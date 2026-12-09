@@ -2,6 +2,8 @@ package com.mayank.media_tracker.controller;
 
 import com.mayank.media_tracker.dto.MediaItemRequest;
 import com.mayank.media_tracker.dto.MediaItemResponse;
+import com.mayank.media_tracker.entity.MediaType;
+import com.mayank.media_tracker.entity.WatchStatus;
 import com.mayank.media_tracker.service.MediaItemService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -27,7 +29,20 @@ public class MediaItemController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MediaItemResponse>> getAll() {
+    public ResponseEntity<List<MediaItemResponse>> getAll(
+            @RequestParam(required = false) MediaType type,
+            @RequestParam(required = false) WatchStatus status,
+            @RequestParam(required = false) String search
+    ) {
+        if (search != null && !search.isBlank()) {
+            return ResponseEntity.ok(service.searchByTitle(search));
+        }
+        if (type != null) {
+            return ResponseEntity.ok(service.getByType(type));
+        }
+        if (status != null) {
+            return ResponseEntity.ok(service.getByStatus(status));
+        }
         return ResponseEntity.ok(service.getAll());
     }
 

@@ -21,7 +21,7 @@ public record MediaItemRequest(
         int currentProgress,
 
         @Min(value = 1, message = "Total unites must be at least 1")
-        Integer totalUnites,
+        Integer totalUnits,
 
         @Min(value = 1, message = "Rating must be between 1 and 10")
         @Max(value = 10, message = "Rating must be between 1 and 10")

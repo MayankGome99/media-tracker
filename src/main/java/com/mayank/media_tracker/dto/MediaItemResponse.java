@@ -9,7 +9,7 @@ public record MediaItemResponse(
     MediaType type,
     WatchStatus status,
     int currentProgress,
-    Integer totalUnites,
+    Integer totalUnits,
     Integer rating,
     String coverImageUrl,
     String notes
