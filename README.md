@@ -15,7 +15,7 @@ A personal media tracking app and multi-source search tool for **manhua, manhwa,
 ## Features
 
 - **Library:** create, edit, and delete entries with format and status filters, progress tracking (stepper), and a dark/light theme toggle.
-- **Explore:** live search with debounce and autocomplete across MangaDex, AniList, and TVMaze.
+- **Explore:** live search with debounce and autocomplete across MangaDex, AniList, and TVMaze, with short-lived in-memory caching of search results.
 - **Guest View (default):** anyone can browse the library and use Explore without logging in.
 - **Owner Login:** unlocks create, update, progress increment, and delete.
 
@@ -32,11 +32,11 @@ A personal media tracking app and multi-source search tool for **manhua, manhwa,
 
 ## Tech Stack
 
-**Backend:** Java 21, Spring Boot 4.2.0, Spring Web MVC, Spring Data JPA / Hibernate, Bean Validation, Spring Security
-**Databases:** H2 (local), PostgreSQL on Neon (production)
-**Frontend:** HTML, CSS, JavaScript
-**Integrations:** MangaDex, AniList, TVMaze
-**Build & Deploy:** Maven, Docker (Eclipse Temurin 21 JRE Alpine), Render
+- **Backend:** Java 21, Spring Boot 4.2.0, Spring Web MVC, Spring Data JPA / Hibernate, Bean Validation, Spring Security
+- **Databases:** H2 (local), PostgreSQL on Neon (production)
+- **Frontend:** HTML, CSS, JavaScript
+- **Integrations:** MangaDex, AniList, TVMaze
+- **Build & Deploy:** Maven, Docker (Eclipse Temurin 21 JRE Alpine), Render
 
 ---
 
@@ -57,7 +57,7 @@ cd media-tracker
 
 The app starts with the default profile on an H2 file database at `./data/mediadb`. Open http://localhost:8080 for Guest View.
 
-**Owner login (local):** use the values of `app.owner.username` and `app.owner.password` from the application configuration, then click **Owner Login** in the UI.
+**Owner login (local):** username `Mayank`, password from the `OWNER_PASSWORD` environment variable (defaults to `local-dev-only` if unset). Click **Owner Login** in the UI and enter them.
 
 ---
 
@@ -72,6 +72,7 @@ Production runs with the `prod` profile against PostgreSQL (Neon), built from th
 | `DB_USERNAME` | Database username |
 | `DB_PASSWORD` | Database password |
 | `OWNER_PASSWORD` | Owner login password (`app.owner.password`) |
+| `OWNER_USERNAME` | Optional owner username (defaults to `Mayank`) |
 
 **Docker (multi-stage):** a Maven build stage packages the app, then an Eclipse Temurin 21 JRE (Alpine) stage runs the JAR.
 
