@@ -4,173 +4,285 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Media Tracker</title>
+    <script>
+        (function () {
+            const saved = localStorage.getItem("media_tracker_theme");
+            if (saved === "light") {
+                document.documentElement.setAttribute("data-theme", "light");
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar">
-    <div class="container topbar-inner">
-        <div>
-            <h1>Media Tracker</h1>
-            <p class="subtitle">Track Anime, Manhwa, Manhua, Manga, Novels &amp; Web Series</p>
+<div class="app-shell">
+    <!-- Navigation Rail -->
+    <aside class="rail">
+        <div class="rail-brand" title="Media Tracker">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>Shelf</span>
         </div>
-        <button id="openAddModalBtn" class="btn btn-primary">+ Add Manually</button>
-    </div>
-</header>
 
-<main class="container">
-    <!-- Stats Bar -->
-    <section class="stats-grid">
-        <div class="stat-card">
-            <span class="stat-label">Total Tracked</span>
-            <strong id="statTotal" class="stat-value">0</strong>
-        </div>
-        <div class="stat-card">
-            <span class="stat-label">In Progress</span>
-            <strong id="statInProgress" class="stat-value accent-blue">0</strong>
-        </div>
-        <div class="stat-card">
-            <span class="stat-label">Completed</span>
-            <strong id="statCompleted" class="stat-value accent-green">0</strong>
-        </div>
-        <div class="stat-card">
-            <span class="stat-label">Planning</span>
-            <strong id="statPlanning" class="stat-value accent-amber">0</strong>
-        </div>
-    </section>
+        <nav class="rail-nav">
+            <button class="rail-item active" data-view="library">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                </svg>
+                <span>Library</span>
+            </button>
+            <button class="rail-item" data-view="explore">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <span>Explore</span>
+            </button>
+            <button class="rail-item" id="manualAddBtn">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"/>
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+                <span>Add Entry</span>
+            </button>
+            <button class="rail-item" id="themeToggleBtn" type="button" title="Switch theme">
+                <svg id="themeIconSun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3"/>
+                    <line x1="12" y1="21" x2="12" y2="23"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                    <line x1="1" y1="12" x2="3" y2="12"/>
+                    <line x1="21" y1="12" x2="23" y2="12"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                </svg>
+                <svg id="themeIconMoon" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <span id="themeLabel">Light Mode</span>
+            </button>
+        </nav>
 
-    <!-- Kitsu Auto-Fetch Search -->
-    <section class="panel">
-        <div class="panel-header">
-            <h2>Auto-Fetch from Kitsu</h2>
-            <button id="clearExternalBtn" class="btn btn-ghost btn-sm hidden">Clear Results</button>
-        </div>
-        <form id="externalSearchForm" class="search-row">
-            <input
-                    type="text"
-                    id="externalQuery"
-                    placeholder="Search title (e.g., Mushoku Tensei, Omniscient Reader)..."
-                    required
-            >
-            <select id="externalType">
-                <option value="ANIME">Anime</option>
-                <option value="MANHWA">Manhwa</option>
-                <option value="MANHUA">Manhua</option>
-                <option value="MANGA">Manga</option>
-                <option value="NOVEL">Novel</option>
-            </select>
-            <button type="submit" id="externalSearchBtn" class="btn btn-primary">Search</button>
-        </form>
-        <div id="externalResults" class="external-grid hidden"></div>
-    </section>
-
-    <!-- Library Filters -->
-    <section class="toolbar">
-        <input
-                type="text"
-                id="librarySearch"
-                placeholder="Filter your saved library by title..."
-        >
-        <select id="filterType">
-            <option value="">All Types</option>
-            <option value="ANIME">Anime</option>
-            <option value="MANHWA">Manhwa</option>
-            <option value="MANHUA">Manhua</option>
-            <option value="MANGA">Manga</option>
-            <option value="NOVEL">Novel</option>
-            <option value="WEB_SERIES">Web Series</option>
-            <option value="MOVIE">Movie</option>
-        </select>
-        <select id="filterStatus">
-            <option value="">All Statuses</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="PLANNING">Planning</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="DROPPED">Dropped</option>
-        </select>
-    </section>
-
-    <!-- Saved Library Grid -->
-    <section id="mediaGrid" class="media-grid"></section>
-    <div id="emptyState" class="empty-state hidden">
-        <h3>No titles here yet</h3>
-        <p>Search Kitsu above to import real covers, or click <strong>+ Add Manually</strong>.</p>
-    </div>
-</main>
-
-<!-- Add / Edit Modal -->
-<div id="mediaModal" class="modal-backdrop hidden">
-    <div class="modal">
-        <div class="modal-header">
-            <h2 id="modalTitle">Add Media</h2>
-            <button id="closeModalBtn" class="icon-btn" aria-label="Close">&times;</button>
-        </div>
-        <div id="formError" class="alert-error hidden"></div>
-        <form id="mediaForm">
-            <input type="hidden" id="itemId">
-
-            <div class="form-group">
-                <label for="itemTitle">Title *</label>
-                <input type="text" id="itemTitle" required maxlength="200">
+        <div class="rail-stats">
+            <div class="rail-stat">
+                <span class="rail-stat-num" id="statTotal">0</span>
+                <span class="rail-stat-label">Total</span>
             </div>
+            <div class="rail-stat">
+                <span class="rail-stat-num" id="statActive">0</span>
+                <span class="rail-stat-label">Active</span>
+            </div>
+            <div class="rail-stat">
+                <span class="rail-stat-num" id="statDone">0</span>
+                <span class="rail-stat-label">Done</span>
+            </div>
+        </div>
+    </aside>
 
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="itemType">Type *</label>
-                    <select id="itemType" required>
-                        <option value="ANIME">Anime</option>
-                        <option value="MANHWA">Manhwa</option>
+    <!-- Main Workspace -->
+    <div class="workspace">
+        <!-- VIEW 1: LIBRARY -->
+        <section id="viewLibrary" class="view">
+            <header class="view-bar">
+                <div class="search-field">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input type="text" id="librarySearch" placeholder="Filter library..." autocomplete="off">
+                </div>
+
+                <div class="bar-right">
+                    <select id="libraryTypeFilter" class="control-select" aria-label="Filter by type">
+                        <option value="">All Formats</option>
                         <option value="MANHUA">Manhua</option>
+                        <option value="MANHWA">Manhwa</option>
+                        <option value="ANIME">Anime</option>
                         <option value="MANGA">Manga</option>
                         <option value="NOVEL">Novel</option>
                         <option value="WEB_SERIES">Web Series</option>
                         <option value="MOVIE">Movie</option>
                     </select>
-                </div>
-                <div class="form-group">
-                    <label for="itemStatus">Status *</label>
-                    <select id="itemStatus" required>
-                        <option value="PLANNING">Planning</option>
-                        <option value="IN_PROGRESS">In Progress</option>
-                        <option value="COMPLETED">Completed</option>
-                        <option value="DROPPED">Dropped</option>
+                    <select id="librarySort" class="control-select" aria-label="Sort library">
+                        <option value="recent">Recent</option>
+                        <option value="title">A-Z</option>
+                        <option value="rating">Rating</option>
+                        <option value="progress">Progress</option>
                     </select>
                 </div>
+            </header>
+
+            <div id="statusTabs" class="segment-tabs">
+                <button class="seg active" data-status="">All <span id="cntAll">0</span></button>
+                <button class="seg" data-status="IN_PROGRESS">Active <span id="cntActive">0</span></button>
+                <button class="seg" data-status="PLANNING">Planned <span id="cntPlan">0</span></button>
+                <button class="seg" data-status="COMPLETED">Completed <span id="cntDone">0</span></button>
+                <button class="seg" data-status="DROPPED">Dropped <span id="cntDrop">0</span></button>
             </div>
 
-            <div class="form-row three-col">
-                <div class="form-group">
-                    <label for="itemProgress">Progress</label>
-                    <input type="number" id="itemProgress" min="0" value="0" required>
+            <div id="libraryGrid" class="poster-grid"></div>
+
+            <div id="libraryEmpty" class="empty-box hidden">
+                <p class="empty-title">No titles in this view</p>
+                <p class="empty-sub">Search MangaDex, AniList &amp; TVMaze in Explore to pull covers, or add one manually.</p>
+                <button id="goExploreBtn" class="btn btn-primary">Open Explore</button>
+            </div>
+        </section>
+
+        <!-- VIEW 2: EXPLORE (LIVE AUTOCOMPLETE + MULTI-SOURCE) -->
+        <section id="viewExplore" class="view hidden">
+            <header class="explore-header">
+                <div class="explore-top-row">
+                    <div class="autocomplete-wrap">
+                        <form id="exploreForm" class="search-field search-field-lg">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                            <input
+                                    type="text"
+                                    id="exploreInput"
+                                    placeholder="Search anime, manhua, manhwa, novels, or web series..."
+                                    autocomplete="off"
+                            >
+                            <span id="exploreSpinner" class="spinner hidden"></span>
+                        </form>
+
+                        <div id="autocompleteList" class="autocomplete-menu hidden"></div>
+                    </div>
+
+                    <select id="exploreSource" class="control-select control-select-lg" aria-label="Search source">
+                        <option value="all">All Sources</option>
+                        <option value="mangadex">MangaDex</option>
+                        <option value="anilist">AniList</option>
+                        <option value="tvmaze">TVMaze</option>
+                    </select>
                 </div>
-                <div class="form-group">
-                    <label for="itemTotalUnits">Total Ep/Ch</label>
-                    <input type="number" id="itemTotalUnits" min="1" placeholder="Optional">
+
+                <div id="exploreTypeChips" class="chip-row">
+                    <button class="chip-btn active" data-type="">All Formats</button>
+                    <button class="chip-btn" data-type="MANHUA">Manhua</button>
+                    <button class="chip-btn" data-type="MANHWA">Manhwa</button>
+                    <button class="chip-btn" data-type="ANIME">Anime</button>
+                    <button class="chip-btn" data-type="MANGA">Manga</button>
+                    <button class="chip-btn" data-type="NOVEL">Novel</button>
+                    <button class="chip-btn" data-type="WEB_SERIES">Web Series</button>
+                    <button class="chip-btn" data-type="MOVIE">Movie</button>
                 </div>
-                <div class="form-group">
-                    <label for="itemRating">Rating (1-10)</label>
-                    <input type="number" id="itemRating" min="1" max="10" placeholder="Optional">
-                </div>
+            </header>
+
+            <div id="exploreStatusLine" class="status-line">
+                Start typing to search across MangaDex, AniList &amp; TVMaze.
             </div>
 
-            <div class="form-group">
-                <label for="itemCoverUrl">Cover Image URL</label>
-                <input type="url" id="itemCoverUrl" placeholder="https://...">
-            </div>
-
-            <div class="form-group">
-                <label for="itemNotes">Notes</label>
-                <textarea id="itemNotes" rows="3" placeholder="Thoughts, last arc read, etc."></textarea>
-            </div>
-
-            <div class="modal-actions">
-                <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancel</button>
-                <button type="submit" id="saveBtn" class="btn btn-primary">Save</button>
-            </div>
-        </form>
+            <div id="exploreGrid" class="poster-grid"></div>
+        </section>
     </div>
 </div>
 
-<div id="toastContainer" class="toast-container"></div>
+<!-- Slide-Over Detail / Edit Drawer -->
+<div id="drawerBackdrop" class="drawer-backdrop hidden">
+    <aside class="drawer">
+        <div class="drawer-head">
+            <h2 id="drawerHeading">Edit Title</h2>
+            <button id="closeDrawerBtn" class="icon-close" aria-label="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="drawer-preview">
+            <img id="drawerCoverPreview" class="drawer-cover hidden" alt="" referrerpolicy="no-referrer">
+            <div id="drawerCoverFallback" class="drawer-cover drawer-cover-empty">No Cover</div>
+            <div class="drawer-quick">
+                <div id="drawerQuickTitle" class="drawer-quick-title">New Entry</div>
+                <div class="stepper">
+                    <button type="button" id="stepMinusBtn" class="step-btn">-</button>
+                    <span id="stepDisplay" class="step-val">0</span>
+                    <button type="button" id="stepPlusBtn" class="step-btn">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="formError" class="error-banner hidden"></div>
+
+        <form id="mediaForm" class="drawer-form">
+            <input type="hidden" id="itemId">
+
+            <label class="field">
+                <span>Title</span>
+                <input type="text" id="itemTitle" required maxlength="200">
+            </label>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>Format</span>
+                    <select id="itemType" required>
+                        <option value="MANHUA">Manhua</option>
+                        <option value="MANHWA">Manhwa</option>
+                        <option value="ANIME">Anime</option>
+                        <option value="MANGA">Manga</option>
+                        <option value="NOVEL">Novel</option>
+                        <option value="WEB_SERIES">Web Series</option>
+                        <option value="MOVIE">Movie</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Status</span>
+                    <select id="itemStatus" required>
+                        <option value="IN_PROGRESS">Active</option>
+                        <option value="PLANNING">Planned</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="DROPPED">Dropped</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="field-row three">
+                <label class="field">
+                    <span>Current</span>
+                    <input type="number" id="itemProgress" min="0" value="0" required>
+                </label>
+                <label class="field">
+                    <span>Total</span>
+                    <input type="number" id="itemTotalUnits" min="1" placeholder="Ongoing">
+                </label>
+                <label class="field">
+                    <span>Score / 10</span>
+                    <input type="number" id="itemRating" min="1" max="10" placeholder="-">
+                </label>
+            </div>
+
+            <label class="field">
+                <span>Cover URL</span>
+                <input type="url" id="itemCoverUrl" placeholder="https://...">
+            </label>
+
+            <label class="field">
+                <span>Notes</span>
+                <textarea id="itemNotes" rows="3" placeholder="Last arc, bookmark, thoughts..."></textarea>
+            </label>
+
+            <div class="drawer-footer">
+                <button type="button" id="deleteBtn" class="btn btn-danger hidden">Remove</button>
+                <div class="drawer-footer-right">
+                    <button type="button" id="cancelBtn" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" id="saveBtn" class="btn btn-primary">Save</button>
+                </div>
+            </div>
+        </form>
+    </aside>
+</div>
+
+<div id="toastRoot" class="toast-root"></div>
 
 <script src="app.js"></script>
 </body>

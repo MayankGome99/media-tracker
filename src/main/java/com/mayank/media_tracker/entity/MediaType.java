@@ -6,5 +6,6 @@ public enum MediaType {
     MANHUA,
     NOVEL,
     ANIME,
-    WEB_SERIES
+    WEB_SERIES,
+    MOVIE
 }
