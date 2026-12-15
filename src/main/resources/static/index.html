@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="container topbar-inner">
+        <div>
+            <h1>Media Tracker</h1>
+            <p class="subtitle">Track Anime, Manhwa, Manhua, Manga, Novels &amp; Web Series</p>
+        </div>
+        <button id="openAddModalBtn" class="btn btn-primary">+ Add Manually</button>
+    </div>
+</header>
+
+<main class="container">
+    <!-- Stats Bar -->
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Total Tracked</span>
+            <strong id="statTotal" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">In Progress</span>
+            <strong id="statInProgress" class="stat-value accent-blue">0</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Completed</span>
+            <strong id="statCompleted" class="stat-value accent-green">0</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Planning</span>
+            <strong id="statPlanning" class="stat-value accent-amber">0</strong>
+        </div>
+    </section>
+
+    <!-- Kitsu Auto-Fetch Search -->
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Auto-Fetch from Kitsu</h2>
+            <button id="clearExternalBtn" class="btn btn-ghost btn-sm hidden">Clear Results</button>
+        </div>
+        <form id="externalSearchForm" class="search-row">
+            <input
+                    type="text"
+                    id="externalQuery"
+                    placeholder="Search title (e.g., Mushoku Tensei, Omniscient Reader)..."
+                    required
+            >
+            <select id="externalType">
+                <option value="ANIME">Anime</option>
+                <option value="MANHWA">Manhwa</option>
+                <option value="MANHUA">Manhua</option>
+                <option value="MANGA">Manga</option>
+                <option value="NOVEL">Novel</option>
+            </select>
+            <button type="submit" id="externalSearchBtn" class="btn btn-primary">Search</button>
+        </form>
+        <div id="externalResults" class="external-grid hidden"></div>
+    </section>
+
+    <!-- Library Filters -->
+    <section class="toolbar">
+        <input
+                type="text"
+                id="librarySearch"
+                placeholder="Filter your saved library by title..."
+        >
+        <select id="filterType">
+            <option value="">All Types</option>
+            <option value="ANIME">Anime</option>
+            <option value="MANHWA">Manhwa</option>
+            <option value="MANHUA">Manhua</option>
+            <option value="MANGA">Manga</option>
+            <option value="NOVEL">Novel</option>
+            <option value="WEB_SERIES">Web Series</option>
+            <option value="MOVIE">Movie</option>
+        </select>
+        <select id="filterStatus">
+            <option value="">All Statuses</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="PLANNING">Planning</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="DROPPED">Dropped</option>
+        </select>
+    </section>
+
+    <!-- Saved Library Grid -->
+    <section id="mediaGrid" class="media-grid"></section>
+    <div id="emptyState" class="empty-state hidden">
+        <h3>No titles here yet</h3>
+        <p>Search Kitsu above to import real covers, or click <strong>+ Add Manually</strong>.</p>
+    </div>
+</main>
+
+<!-- Add / Edit Modal -->
+<div id="mediaModal" class="modal-backdrop hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modalTitle">Add Media</h2>
+            <button id="closeModalBtn" class="icon-btn" aria-label="Close">&times;</button>
+        </div>
+        <div id="formError" class="alert-error hidden"></div>
+        <form id="mediaForm">
+            <input type="hidden" id="itemId">
+
+            <div class="form-group">
+                <label for="itemTitle">Title *</label>
+                <input type="text" id="itemTitle" required maxlength="200">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="itemType">Type *</label>
+                    <select id="itemType" required>
+                        <option value="ANIME">Anime</option>
+                        <option value="MANHWA">Manhwa</option>
+                        <option value="MANHUA">Manhua</option>
+                        <option value="MANGA">Manga</option>
+                        <option value="NOVEL">Novel</option>
+                        <option value="WEB_SERIES">Web Series</option>
+                        <option value="MOVIE">Movie</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="itemStatus">Status *</label>
+                    <select id="itemStatus" required>
+                        <option value="PLANNING">Planning</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="DROPPED">Dropped</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row three-col">
+                <div class="form-group">
+                    <label for="itemProgress">Progress</label>
+                    <input type="number" id="itemProgress" min="0" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="itemTotalUnits">Total Ep/Ch</label>
+                    <input type="number" id="itemTotalUnits" min="1" placeholder="Optional">
+                </div>
+                <div class="form-group">
+                    <label for="itemRating">Rating (1-10)</label>
+                    <input type="number" id="itemRating" min="1" max="10" placeholder="Optional">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="itemCoverUrl">Cover Image URL</label>
+                <input type="url" id="itemCoverUrl" placeholder="https://...">
+            </div>
+
+            <div class="form-group">
+                <label for="itemNotes">Notes</label>
+                <textarea id="itemNotes" rows="3" placeholder="Thoughts, last arc read, etc."></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="cancelModalBtn" class="btn btn-ghost">Cancel</button>
+                <button type="submit" id="saveBtn" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
