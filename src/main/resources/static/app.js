@@ -1,8 +1,10 @@
 const API_MEDIA = "/api/media";
 const API_EXTERNAL = "/api/external/search";
 const API_COVER_PROXY = "/api/external/cover";
+const API_AUTH_VERIFY = "/api/auth/verify";
 const UI_STATE_KEY = "media_tracker_ui_state_v1";
 const THEME_KEY = "media_tracker_theme";
+const AUTH_KEY = "media_tracker_owner_auth";
 
 let library = [];
 let exploreResults = [];
@@ -14,8 +16,9 @@ let libraryQuery = "";
 let exploreType = "";
 let autocompleteTimer = null;
 let searchController = null;
+let ownerAuthHeader = localStorage.getItem(AUTH_KEY) || "";
 
-// Views, Theme & Rail
+// Views, Theme, Auth & Rail
 const railButtons = document.querySelectorAll(".rail-item[data-view]");
 const viewLibrary = document.getElementById("viewLibrary");
 const viewExplore = document.getElementById("viewExplore");
@@ -25,6 +28,21 @@ const themeToggleBtn = document.getElementById("themeToggleBtn");
 const themeIconSun = document.getElementById("themeIconSun");
 const themeIconMoon = document.getElementById("themeIconMoon");
 const themeLabel = document.getElementById("themeLabel");
+const authBtn = document.getElementById("authBtn");
+const iconLocked = document.getElementById("iconLocked");
+const iconUnlocked = document.getElementById("iconUnlocked");
+const authLabel = document.getElementById("authLabel");
+const guestBadge = document.getElementById("guestBadge");
+
+// Login Modal DOM
+const loginBackdrop = document.getElementById("loginBackdrop");
+const closeLoginBtn = document.getElementById("closeLoginBtn");
+const cancelLoginBtn = document.getElementById("cancelLoginBtn");
+const loginForm = document.getElementById("loginForm");
+const loginUsername = document.getElementById("loginUsername");
+const loginPassword = document.getElementById("loginPassword");
+const loginError = document.getElementById("loginError");
+const submitLoginBtn = document.getElementById("submitLoginBtn");
 
 // Library DOM
 const librarySearch = document.getElementById("librarySearch");
@@ -47,6 +65,8 @@ const exploreGrid = document.getElementById("exploreGrid");
 // Drawer DOM
 const drawerBackdrop = document.getElementById("drawerBackdrop");
 const drawerHeading = document.getElementById("drawerHeading");
+const drawerGuestBanner = document.getElementById("drawerGuestBanner");
+const drawerLoginTrigger = document.getElementById("drawerLoginTrigger");
 const closeDrawerBtn = document.getElementById("closeDrawerBtn");
 const cancelBtn = document.getElementById("cancelBtn");
 const deleteBtn = document.getElementById("deleteBtn");
@@ -56,15 +76,128 @@ const formError = document.getElementById("formError");
 const drawerCoverPreview = document.getElementById("drawerCoverPreview");
 const drawerCoverFallback = document.getElementById("drawerCoverFallback");
 const drawerQuickTitle = document.getElementById("drawerQuickTitle");
+const drawerStepper = document.getElementById("drawerStepper");
 const stepMinusBtn = document.getElementById("stepMinusBtn");
 const stepPlusBtn = document.getElementById("stepPlusBtn");
 const stepDisplay = document.getElementById("stepDisplay");
 const toastRoot = document.getElementById("toastRoot");
 
-document.addEventListener("DOMContentLoaded", () => {
+function isOwner() {
+    return Boolean(ownerAuthHeader);
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
     syncThemeButton();
+    syncAuthUi();
     restoreUiState();
+    await verifySavedAuth();
     loadLibrary();
+});
+
+// Owner Login / Logout
+async function verifySavedAuth() {
+    if (!ownerAuthHeader) return;
+    try {
+        const res = await fetch(API_AUTH_VERIFY, {
+            headers: { Authorization: ownerAuthHeader }
+        });
+        if (!res.ok) {
+            clearOwnerAuth(false);
+        }
+    } catch (_) {
+        // Keep stored token on temporary network hiccup
+    }
+}
+
+function setOwnerAuth(header) {
+    ownerAuthHeader = header;
+    localStorage.setItem(AUTH_KEY, header);
+    syncAuthUi();
+    renderLibrary();
+    if (exploreResults.length) {
+        renderExploreGrid(exploreResults);
+    }
+}
+
+function clearOwnerAuth(notify = true) {
+    ownerAuthHeader = "";
+    localStorage.removeItem(AUTH_KEY);
+    syncAuthUi();
+    renderLibrary();
+    if (exploreResults.length) {
+        renderExploreGrid(exploreResults);
+    }
+    if (notify) toast("Switched to Guest View");
+}
+
+function syncAuthUi() {
+    const owner = isOwner();
+    manualAddBtn.classList.toggle("hidden", !owner);
+    guestBadge.classList.toggle("hidden", owner);
+    iconLocked.classList.toggle("hidden", owner);
+    iconUnlocked.classList.toggle("hidden", !owner);
+    authLabel.textContent = owner ? "Logout (Owner)" : "Owner Login";
+    authBtn.classList.toggle("owner-active", owner);
+}
+
+authBtn.addEventListener("click", () => {
+    if (isOwner()) {
+        clearOwnerAuth(true);
+    } else {
+        openLoginModal();
+    }
+});
+
+drawerLoginTrigger.addEventListener("click", () => {
+    closeDrawer();
+    openLoginModal();
+});
+
+function openLoginModal() {
+    loginError.classList.add("hidden");
+    loginPassword.value = "";
+    loginBackdrop.classList.remove("hidden");
+    loginPassword.focus();
+}
+
+function closeLoginModal() {
+    loginBackdrop.classList.add("hidden");
+}
+
+closeLoginBtn.addEventListener("click", closeLoginModal);
+cancelLoginBtn.addEventListener("click", closeLoginModal);
+loginBackdrop.addEventListener("click", (e) => {
+    if (e.target === loginBackdrop) closeLoginModal();
+});
+
+loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    loginError.classList.add("hidden");
+
+    const user = loginUsername.value.trim();
+    const pass = loginPassword.value;
+    const header = "Basic " + btoa(`${user}:${pass}`);
+
+    submitLoginBtn.disabled = true;
+    submitLoginBtn.textContent = "Checking...";
+
+    try {
+        const res = await fetch(API_AUTH_VERIFY, {
+            headers: { Authorization: header }
+        });
+        if (!res.ok) {
+            throw new Error("Invalid username or password.");
+        }
+        setOwnerAuth(header);
+        closeLoginModal();
+        toast("Unlocked Owner Mode");
+    } catch (err) {
+        loginError.textContent = err.message || "Login failed.";
+        loginError.classList.remove("hidden");
+    } finally {
+        submitLoginBtn.disabled = false;
+        submitLoginBtn.textContent = "Unlock";
+    }
 });
 
 // Theme Toggle (Dark / Light)
@@ -177,6 +310,7 @@ libraryGrid.addEventListener("click", (e) => {
     const plus = e.target.closest("button[data-action='plus']");
     if (plus) {
         e.stopPropagation();
+        if (!isOwner()) return;
         const item = library.find((m) => m.id === Number(plus.dataset.id));
         if (item) incrementProgress(item);
         return;
@@ -239,7 +373,7 @@ autocompleteList.addEventListener("click", (e) => {
     if (addBtn) {
         e.stopPropagation();
         const item = exploreResults[Number(addBtn.dataset.acAdd)];
-        if (item) quickAdd(item, addBtn);
+        if (item && isOwner()) quickAdd(item, addBtn);
         return;
     }
     const row = e.target.closest(".ac-row[data-idx]");
@@ -256,8 +390,8 @@ exploreGrid.addEventListener("click", (e) => {
         e.stopPropagation();
         const item = exploreResults[Number(btn.dataset.idx)];
         if (!item) return;
-        if (btn.dataset.action === "add") quickAdd(item, btn);
-        if (btn.dataset.action === "edit") openDrawer(fromExternal(item));
+        if (btn.dataset.action === "add" && isOwner()) quickAdd(item, btn);
+        if (btn.dataset.action === "edit" || btn.dataset.action === "view") openDrawer(fromExternal(item));
         return;
     }
     const card = e.target.closest(".card[data-idx]");
@@ -276,6 +410,7 @@ drawerBackdrop.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
         closeDrawer();
+        closeLoginModal();
         autocompleteList.classList.add("hidden");
     }
 });
@@ -337,6 +472,7 @@ function renderLibrary() {
         return;
     }
 
+    const owner = isOwner();
     libraryEmpty.classList.add("hidden");
     libraryGrid.innerHTML = items.map((item) => {
         const unit = (item.type === "ANIME" || item.type === "WEB_SERIES") ? "Ep" : "Ch";
@@ -353,6 +489,7 @@ function renderLibrary() {
             : `<div class="cover-empty">${esc(item.title)}</div>`;
 
         const score = item.rating ? `<span class="corner-score">${item.rating}/10</span>` : "";
+        const plusBtn = owner ? `<button class="hover-plus" data-action="plus" data-id="${item.id}">+1</button>` : "";
 
         return `
             <article class="card" data-id="${item.id}">
@@ -360,7 +497,7 @@ function renderLibrary() {
                     ${cover}
                     <span class="corner-tag">${esc(progressTag)}</span>
                     ${score}
-                    <button class="hover-plus" data-action="plus" data-id="${item.id}">+1</button>
+                    ${plusBtn}
                     <div class="progress-line"><div class="progress-fill" style="width:${pct}%"></div></div>
                 </div>
                 <div class="card-title" title="${esc(item.title)}">${esc(item.title)}</div>
@@ -414,12 +551,16 @@ async function runExploreSearch(query, showAutocomplete) {
 }
 
 function renderAutocomplete(items) {
+    const owner = isOwner();
     autocompleteList.innerHTML = items.map((item, idx) => {
         const units = item.totalUnits ? `${item.totalUnits} ${item.type === "ANIME" ? "eps" : "ch"}` : "Ongoing";
         const imgSrc = coverSrc(item.coverImageUrl);
         const thumb = imgSrc
             ? `<img class="ac-thumb" src="${esc(imgSrc)}" alt="" referrerpolicy="no-referrer">`
             : `<div class="ac-thumb"></div>`;
+        const actionBtn = owner
+            ? `<button class="btn btn-ghost" style="height:28px;padding:0 10px;font-size:12px;" data-ac-add="${idx}">+ Add</button>`
+            : "";
 
         return `
             <div class="ac-row" data-idx="${idx}">
@@ -431,7 +572,7 @@ function renderAutocomplete(items) {
                         <span>${esc(units)}</span>
                     </div>
                 </div>
-                <button class="btn btn-ghost" style="height:28px;padding:0 10px;font-size:12px;" data-ac-add="${idx}">+ Add</button>
+                ${actionBtn}
             </div>
         `;
     }).join("");
@@ -444,6 +585,7 @@ function renderExploreGrid(items) {
         return;
     }
 
+    const owner = isOwner();
     exploreGrid.innerHTML = items.map((item, idx) => {
         const units = item.totalUnits
             ? `${item.totalUnits} ${item.type === "ANIME" ? "eps" : "ch"}`
@@ -452,6 +594,11 @@ function renderExploreGrid(items) {
         const cover = imgSrc
             ? `<img src="${esc(imgSrc)}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(makeEmptyCover(this.alt))">`
             : `<div class="cover-empty">${esc(item.title)}</div>`;
+
+        const actions = owner
+            ? `<button class="btn btn-primary" data-action="add" data-idx="${idx}">+ Add</button>
+               <button class="btn btn-ghost" data-action="edit" data-idx="${idx}">Edit</button>`
+            : `<button class="btn btn-ghost" data-action="view" data-idx="${idx}">Details</button>`;
 
         return `
             <article class="card" data-idx="${idx}">
@@ -462,8 +609,7 @@ function renderExploreGrid(items) {
                 <div class="card-title" title="${esc(item.title)}">${esc(item.title)}</div>
                 <div class="card-sub"><span>${esc(units)}</span></div>
                 <div class="explore-card-actions">
-                    <button class="btn btn-primary" data-action="add" data-idx="${idx}">+ Add</button>
-                    <button class="btn btn-ghost" data-action="edit" data-idx="${idx}">Edit</button>
+                    ${actions}
                 </div>
             </article>
         `;
@@ -484,15 +630,23 @@ function fromExternal(item) {
 }
 
 async function quickAdd(item, button) {
+    if (!isOwner()) return;
     button.disabled = true;
     button.textContent = "...";
 
     try {
         const res = await fetch(API_MEDIA, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: ownerAuthHeader
+            },
             body: JSON.stringify(fromExternal(item))
         });
+        if (res.status === 401) {
+            clearOwnerAuth(false);
+            throw new Error("Session expired. Log in as Owner again.");
+        }
         if (!res.ok) throw new Error(await extractError(res));
 
         await loadLibrary();
@@ -506,6 +660,7 @@ async function quickAdd(item, button) {
 }
 
 async function incrementProgress(item) {
+    if (!isOwner()) return;
     const next = item.currentProgress + 1;
     let status = item.status;
     if (item.totalUnits && next >= item.totalUnits) status = "COMPLETED";
@@ -525,9 +680,16 @@ async function incrementProgress(item) {
     try {
         const res = await fetch(`${API_MEDIA}/${item.id}`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: ownerAuthHeader
+            },
             body: JSON.stringify(payload)
         });
+        if (res.status === 401) {
+            clearOwnerAuth(false);
+            throw new Error("Session expired. Log in as Owner again.");
+        }
         if (!res.ok) throw new Error(await extractError(res));
         await loadLibrary();
         toast(`${item.title} -> ${payload.currentProgress}`);
@@ -536,12 +698,18 @@ async function incrementProgress(item) {
     }
 }
 
-// Drawer Logic
+// Drawer Logic (Owner Edit vs Guest Read-Only)
 function openDrawer(item = null) {
     formError.classList.add("hidden");
+    const owner = isOwner();
     const isEdit = item && item.id != null;
-    drawerHeading.textContent = isEdit ? "Edit Entry" : "Add to Library";
-    deleteBtn.classList.toggle("hidden", !isEdit);
+
+    drawerHeading.textContent = !owner ? "Title Details" : (isEdit ? "Edit Entry" : "Add to Library");
+    drawerGuestBanner.classList.toggle("hidden", owner);
+    drawerStepper.classList.toggle("hidden", !owner);
+    saveBtn.classList.toggle("hidden", !owner);
+    deleteBtn.classList.toggle("hidden", !owner || !isEdit);
+    cancelBtn.textContent = owner ? "Cancel" : "Close";
 
     document.getElementById("itemId").value = isEdit ? item.id : "";
     document.getElementById("itemTitle").value = item?.title || "";
@@ -553,6 +721,12 @@ function openDrawer(item = null) {
     document.getElementById("itemCoverUrl").value = item?.coverImageUrl || "";
     document.getElementById("itemNotes").value = item?.notes || "";
 
+    mediaForm.querySelectorAll("input, select, textarea").forEach((el) => {
+        if (el.type !== "hidden") {
+            el.disabled = !owner;
+        }
+    });
+
     syncDrawerPreview();
     drawerBackdrop.classList.remove("hidden");
 }
@@ -562,6 +736,7 @@ function closeDrawer() {
 }
 
 function adjustDrawerProgress(delta) {
+    if (!isOwner()) return;
     const input = document.getElementById("itemProgress");
     const next = Math.max(0, (Number(input.value) || 0) + delta);
     input.value = next;
@@ -589,6 +764,7 @@ function syncDrawerPreview() {
 
 async function handleSave(e) {
     e.preventDefault();
+    if (!isOwner()) return;
     formError.classList.add("hidden");
 
     const id = document.getElementById("itemId").value;
@@ -612,9 +788,16 @@ async function handleSave(e) {
     try {
         const res = await fetch(id ? `${API_MEDIA}/${id}` : API_MEDIA, {
             method: id ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: ownerAuthHeader
+            },
             body: JSON.stringify(payload)
         });
+        if (res.status === 401) {
+            clearOwnerAuth(false);
+            throw new Error("Unauthorized. Please log in as Owner.");
+        }
         if (!res.ok) throw new Error(await extractError(res));
 
         closeDrawer();
@@ -630,12 +813,20 @@ async function handleSave(e) {
 }
 
 async function handleDelete() {
+    if (!isOwner()) return;
     const id = document.getElementById("itemId").value;
     const title = document.getElementById("itemTitle").value;
     if (!id || !confirm(`Remove "${title}" from your library?`)) return;
 
     try {
-        const res = await fetch(`${API_MEDIA}/${id}`, { method: "DELETE" });
+        const res = await fetch(`${API_MEDIA}/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: ownerAuthHeader }
+        });
+        if (res.status === 401) {
+            clearOwnerAuth(false);
+            throw new Error("Unauthorized. Please log in as Owner.");
+        }
         if (!res.ok) throw new Error(await extractError(res));
         closeDrawer();
         await loadLibrary();

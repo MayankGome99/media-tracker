@@ -43,7 +43,7 @@
                 </svg>
                 <span>Explore</span>
             </button>
-            <button class="rail-item" id="manualAddBtn">
+            <button class="rail-item hidden" id="manualAddBtn">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="12" y1="5" x2="12" y2="19"/>
                     <line x1="5" y1="12" x2="19" y2="12"/>
@@ -66,6 +66,17 @@
                     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                 </svg>
                 <span id="themeLabel">Light Mode</span>
+            </button>
+            <button class="rail-item" id="authBtn" type="button" title="Owner Login / Logout">
+                <svg id="iconLocked" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <svg id="iconUnlocked" class="hidden" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+                </svg>
+                <span id="authLabel">Owner Login</span>
             </button>
         </nav>
 
@@ -99,6 +110,7 @@
                 </div>
 
                 <div class="bar-right">
+                    <span id="guestBadge" class="mode-badge">Guest View</span>
                     <select id="libraryTypeFilter" class="control-select" aria-label="Filter by type">
                         <option value="">All Formats</option>
                         <option value="MANHUA">Manhua</option>
@@ -130,7 +142,7 @@
 
             <div id="libraryEmpty" class="empty-box hidden">
                 <p class="empty-title">No titles in this view</p>
-                <p class="empty-sub">Search MangaDex, AniList &amp; TVMaze in Explore to pull covers, or add one manually.</p>
+                <p class="empty-sub">Search MangaDex, AniList &amp; TVMaze in Explore to browse covers, or log in as Owner to add entries.</p>
                 <button id="goExploreBtn" class="btn btn-primary">Open Explore</button>
             </div>
         </section>
@@ -186,6 +198,41 @@
     </div>
 </div>
 
+<!-- Owner Login Modal -->
+<div id="loginBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="drawer-head">
+            <h2>Owner Login</h2>
+            <button id="closeLoginBtn" type="button" class="icon-close" aria-label="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <p class="modal-sub">Guests can browse the library and search Explore freely. Enter owner credentials to add, edit, or delete titles.</p>
+
+        <div id="loginError" class="error-banner hidden"></div>
+
+        <form id="loginForm" class="drawer-form">
+            <label class="field">
+                <span>Username</span>
+                <input type="text" id="loginUsername" value="mayank" required autocomplete="username">
+            </label>
+            <label class="field">
+                <span>Password</span>
+                <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter owner password">
+            </label>
+            <div class="drawer-footer">
+                <div class="drawer-footer-right">
+                    <button type="button" id="cancelLoginBtn" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" id="submitLoginBtn" class="btn btn-primary">Unlock</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Slide-Over Detail / Edit Drawer -->
 <div id="drawerBackdrop" class="drawer-backdrop hidden">
     <aside class="drawer">
@@ -199,12 +246,17 @@
             </button>
         </div>
 
+        <div id="drawerGuestBanner" class="guest-banner hidden">
+            <span>Read-only Guest View.</span>
+            <button type="button" id="drawerLoginTrigger" class="link-btn">Owner Login</button>
+        </div>
+
         <div class="drawer-preview">
             <img id="drawerCoverPreview" class="drawer-cover hidden" alt="" referrerpolicy="no-referrer">
             <div id="drawerCoverFallback" class="drawer-cover drawer-cover-empty">No Cover</div>
             <div class="drawer-quick">
                 <div id="drawerQuickTitle" class="drawer-quick-title">New Entry</div>
-                <div class="stepper">
+                <div id="drawerStepper" class="stepper">
                     <button type="button" id="stepMinusBtn" class="step-btn">-</button>
                     <span id="stepDisplay" class="step-val">0</span>
                     <button type="button" id="stepPlusBtn" class="step-btn">+</button>
@@ -274,7 +326,7 @@
             <div class="drawer-footer">
                 <button type="button" id="deleteBtn" class="btn btn-danger hidden">Remove</button>
                 <div class="drawer-footer-right">
-                    <button type="button" id="cancelBtn" class="btn btn-ghost">Cancel</button>
+                    <button type="button" id="cancelBtn" class="btn btn-ghost">Close</button>
                     <button type="submit" id="saveBtn" class="btn btn-primary">Save</button>
                 </div>
             </div>

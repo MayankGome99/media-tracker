@@ -17,7 +17,7 @@
     --danger: #f87171;
     --danger-text: #fecaca;
     --shadow-menu: 0 18px 40px rgba(0, 0, 0, 0.85);
-    --backdrop: rgba(0, 0, 0, 0.72);
+    --backdrop: rgba(0, 0, 0, 0.74);
     --radius: 10px;
 }
 
@@ -71,7 +71,7 @@ body {
 
 /* Left Navigation Rail */
 .rail {
-    width: 200px;
+    width: 205px;
     flex-shrink: 0;
     background: var(--surface-1);
     border-right: 1px solid var(--border);
@@ -126,6 +126,10 @@ body {
     background: var(--surface-3);
     color: var(--text);
     font-weight: 600;
+}
+
+.rail-item.owner-active {
+    color: var(--ok);
 }
 
 .rail-stats {
@@ -207,7 +211,18 @@ body {
 
 .bar-right {
     display: flex;
+    align-items: center;
     gap: 8px;
+}
+
+.mode-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 11px;
 }
 
 .control-select {
@@ -641,6 +656,46 @@ body {
     background: rgba(248, 113, 113, 0.12);
 }
 
+.link-btn {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Owner Login Modal */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 70;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 390px;
+    background: var(--surface-1);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow-menu);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.modal-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
 /* Right Slide-Over Drawer */
 .drawer-backdrop {
     position: fixed;
@@ -685,6 +740,18 @@ body {
 
 .icon-close:hover {
     color: var(--text);
+}
+
+.guest-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
 }
 
 .drawer-preview {
@@ -803,6 +870,13 @@ body {
     border-color: var(--border-strong);
 }
 
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+    opacity: 0.78;
+    cursor: default;
+}
+
 .field-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -906,7 +980,7 @@ body {
     }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
     .rail-item span {
         display: none;
     }
