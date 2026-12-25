@@ -12,3 +12,9 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
+
+WORKDIR /app
+COPY pom.xml maven-settings.xml ./
+RUN mvn -s maven-settings.xml dependency:go-offline -B
+COPY src ./src
+RUN mvn -s maven-settings.xml clean package -DskipTests -B
