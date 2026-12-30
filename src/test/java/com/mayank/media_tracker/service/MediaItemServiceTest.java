@@ -1,4 +1,4 @@
-package service;
+package com.mayank.media_tracker.service;
 
 import com.mayank.media_tracker.dto.MediaItemRequest;
 import com.mayank.media_tracker.entity.MediaItem;
@@ -6,7 +6,6 @@ import com.mayank.media_tracker.entity.MediaType;
 import com.mayank.media_tracker.entity.WatchStatus;
 import com.mayank.media_tracker.exception.ResourceNotFoundException;
 import com.mayank.media_tracker.repository.MediaItemRepository;
-import com.mayank.media_tracker.service.MediaItemService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -85,5 +84,39 @@ class MediaItemServiceTest {
         verify(repository).save(any(MediaItem.class));
     }
 
+    @Test
+    void updateUpdatesItemWhenFound() {
+        MediaItemRequest existingItem = new MediaItemRequest(
+                "Solo Leveling", MediaType.MANHWA, WatchStatus.IN_PROGRESS,
+                399, 400, 6, null, "Good"
+        );
+
+        MediaItem existingItemWhenFound = new MediaItem();
+        existingItemWhenFound.setId(10L);
+        existingItemWhenFound.setTitle("Old Title");
+
+        when(repository.findById(10L)).thenReturn(Optional.of(existingItemWhenFound));
+        when(repository.save(any(MediaItem.class))).thenReturn(existingItemWhenFound);
+
+        var result = service.update(10L, existingItem);
+        assertEquals("Solo Leveling", result.title());
+
+        verify(repository).save(any(MediaItem.class));
+    }
+
+    @Test
+    void updateThrowsWhenNotFound() throws Exception {
+        MediaItemRequest existingItem = new MediaItemRequest(
+                "Solo Leveling Ragnarok", MediaType.MANHWA, WatchStatus.IN_PROGRESS,
+                399, 400, 6, null, "Good"
+        );
+
+
+        when(repository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> service.update(10L, existingItem));
+        verify(repository, never()).save(any(MediaItem.class));
+
+    }
 
 }

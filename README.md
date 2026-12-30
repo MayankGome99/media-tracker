@@ -8,7 +8,8 @@ A personal media tracking app and multi-source search tool for **manhua, manhwa,
 
 > Hosted on Render's free tier with Neon PostgreSQL. The first load after inactivity can take **~50 seconds** while the service spins up.
 
-<!-- Add 1-2 screenshots here, e.g. ![Library](docs/library.png) ![Explore](docs/explore.png) -->
+
+![CI](https://github.com/MayankGome99/media-tracker/actions/workflows/ci.yml/badge.svg)
 
 ---
 
@@ -79,6 +80,7 @@ Production runs with the `prod` profile against PostgreSQL (Neon), built from th
 **Render:** create a Web Service from this repo using the Docker runtime, add the variables above, and deploy.
 
 ---
+
 
 ## Author
 
